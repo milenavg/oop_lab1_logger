@@ -5,7 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 class ParenthesesValidator {
-    private final Logger logger = new Logger("Parentheses", new Formatter(), new ConsoleSink());
+    private final Logger logger = new Logger("Parentheses", new PatternFormatter(), new ConsoleSink());
     public boolean isValid(String input) {
         int open = 0; // the number of "(" that are still waiting for match
 
@@ -559,7 +559,7 @@ public class Main {
     public static void main(String[] args) {
         System.out.println("Lab 3, Day 1: Sink interface");
         Logger.setLevel(LogLevel.INFO);
-        Formatter day1Formatter = new Formatter("[%t] [%l] %n: %m");
+        Formatter day1Formatter = new PatternFormatter("[%t] [%l] %n: %m");
 
         Sink consoleSink = new ConsoleSink();
         Sink fileSink = new FileSink("app.log");
@@ -578,10 +578,25 @@ public class Main {
         new Logger("Nested", day1Formatter, nested).info("screen, app.log and app-copy.log");
 
         System.out.println();
+        System.out.println("Lab 3, Day 2: Formatter interface");
+        Formatter pattern = new PatternFormatter("[%t] [%l] %n: %m");
+        Formatter json = new JsonFormatter();
+
+        Logger patternLogger = new Logger("Dispatcher", pattern, consoleSink);
+        Logger jsonLogger = new Logger("Dispatcher", json, consoleSink);
+        patternLogger.error("No station for car %", 7);
+        jsonLogger.error("No station for car %", 7);
+
+        jsonLogger.warn("Car % says \"hi\" from C:\\cars", 12);
+        jsonLogger.info("two\nlines");
+
+        new Logger("Station", json, new FileSink("app.json.log")).info("JSON in a file");
+
+        System.out.println();
         System.out.println("Task 1: Formatter test");
         // Task 1 version (static format):
-        // Formatter f1 = new Formatter();
-        // Formatter f2 = new Formatter();
+        // Formatter f1 = new PatternFormatter();
+        // Formatter f2 = new PatternFormatter();
         //
         // Formatter.setFormat("[%t] [%l] %n: %m");
         // System.out.println(f1.format("Test", LogLevel.INFO, "hello"));
@@ -597,8 +612,8 @@ public class Main {
         // System.out.println(f1.format("Test", LogLevel.INFO, "Ratio is 100%n"));
 
         // non-static version: each formatter keeps its own format
-        Formatter f1 = new Formatter();             // default format
-        Formatter f2 = new Formatter("%l | %m");
+        PatternFormatter f1 = new PatternFormatter(); // default format
+        Formatter f2 = new PatternFormatter("%l | %m");
         System.out.println(f1.format("Test", LogLevel.INFO, "hello"));
         System.out.println(f2.format("Other", LogLevel.ERROR, "from f2"));
         System.out.println(f1.format("Test", LogLevel.WARN, "f1 still has its own format"));
@@ -607,21 +622,21 @@ public class Main {
         System.out.println(f1.format("Test", LogLevel.INFO, "random"));
         System.out.println(f2.format("Other", LogLevel.INFO, "f2 did not change"));
 
-        Formatter f3 = new Formatter("%n: %m");
+        Formatter f3 = new PatternFormatter("%n: %m");
         System.out.println(f3.format("Test", LogLevel.INFO, "Ratio is 100%n"));
 
         System.out.println();
         System.out.println("Task 2: composition");
         // Formatter.setFormat("[%l] %n: %m");
         Logger.setLevel(LogLevel.INFO);
-        Logger own = new Logger("Own", new Formatter(), new ConsoleSink());
+        Logger own = new Logger("Own", new PatternFormatter(), new ConsoleSink());
         own.log(LogLevel.INFO, "I built my own formatter and sink");
         own.log(LogLevel.TRACE, "hidden: TRACE is below INFO");
 
         System.out.println();
         System.out.println("Task 2: aggregation");
-        // Formatter sharedFormatter = new Formatter();
-        Formatter sharedFormatter = new Formatter("[%l] %n: %m");
+        // Formatter sharedFormatter = new PatternFormatter();
+        Formatter sharedFormatter = new PatternFormatter("[%l] %n: %m");
         ConsoleSink sharedSink = new ConsoleSink();
         Logger first = new Logger("First", sharedFormatter, sharedSink);
         Logger second = new Logger("Second", sharedFormatter, sharedSink);
@@ -631,12 +646,12 @@ public class Main {
         // Sharing: static vs aggregation (example from the UML part)
         System.out.println();
         System.out.println("Sharing: static vs aggregation");
-        Formatter shared = new Formatter("[%t] [%l] %n: %m");
+        PatternFormatter shared = new PatternFormatter("[%t] [%l] %n: %m");
         ConsoleSink console = new ConsoleSink();
         Logger parser = new Logger("Parser", shared, console);
         Logger manager = new Logger("Manager", shared, console);
         // different format, it is not shared, because special has its own Formatter object
-        Logger special = new Logger("Special", new Formatter("%l >> %m"), console);
+        Logger special = new Logger("Special", new PatternFormatter("%l >> %m"), console);
         parser.info("parser and manager share one formatter");
         manager.info("same format as parser");
         special.info("special has its own format");
@@ -653,7 +668,7 @@ public class Main {
         // Formatter.setFormat("[%l] %n: %m");
         Logger.setLevel(LogLevel.INFO);
         // Logger bonus = new Logger("Parentheses");
-        Logger bonus = new Logger("Parentheses", new Formatter("[%l] %n: %m"), new ConsoleSink());
+        Logger bonus = new Logger("Parentheses", new PatternFormatter("[%l] %n: %m"), new ConsoleSink());
         bonus.info("Pair found at % and %", 3, 7);                // normal case
         bonus.info("More % than % arguments: % %", "one", "two"); // extra % stay as they are
         bonus.info("More arguments than %", "one", "two", "three"); // extra arguments are ignored
@@ -706,7 +721,7 @@ public class Main {
         // Formatter.setFormat("[%l] %r -> %m");
         Logger.setLevel(LogLevel.TRACE);
         // Logger demo = new Logger("Demo");
-        Logger demo = new Logger("Demo", new Formatter("[%l] %r -> %m"), new ConsoleSink());
+        Logger demo = new Logger("Demo", new PatternFormatter("[%l] %r -> %m"), new ConsoleSink());
         for (int i = 0; i < 3; i++) {
             demo.log(LogLevel.TRACE, "trace message");
             demo.log(LogLevel.INFO, "info message");
@@ -720,7 +735,7 @@ public class Main {
 
         // Shop loggers
         Logger.setLevel(LogLevel.TRACE);
-        Formatter shopFormatter = new Formatter("[%t] [%l] %n: %m");
+        PatternFormatter shopFormatter = new PatternFormatter("[%t] [%l] %n: %m");
         ConsoleSink shopSink = new ConsoleSink();
         Logger displayLogger = new Logger("Display", shopFormatter, shopSink);
         Logger managerLogger = new Logger("Manager", shopFormatter, shopSink);
