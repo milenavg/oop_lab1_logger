@@ -1,198 +1,11 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Random;
-
-enum LogLevel {
-    TRACE, INFO, WARN, ERROR
-}
-
-class Formatter {
-    // Task 1 version
-    // static String format = "[%t] [%l] %n: %m"; // format ex: [14:30:25] [INFO] Parentheses: Valid input
-    // public static void setFormat(String newFormat) {
-    //     format = newFormat;
-    // }
-
-    // UML version
-    private static final String DEFAULT_FORMAT = "[%t] [%l] %n: %m"; // ex: [14:30:25] [INFO] Parentheses: Valid input
-    private String format;
-
-    // used by Logger(name): a formatter with the default format
-    public Formatter() {
-        this(DEFAULT_FORMAT); // calls the constructor below
-    }
-
-    public Formatter(String format) {
-        this.format = format;
-    }
-
-    // not static anymore: changes the format only of THIS formatter object
-    public void setFormat(String newFormat) {
-        this.format = newFormat;
-    }
-
-    private static final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static final Random RANDOM = new Random();
-
-    private static final Map<LogLevel, String[]> RANDOM_MESSAGES = Map.of(
-            LogLevel.TRACE, new String[] { "Taking a closer look", "Step by step", "Following the details" },
-            LogLevel.INFO,  new String[] { "Operation completed", "Everything looks good", "Here is your result" },
-            LogLevel.WARN,  new String[] { "Something looks odd", "Proceed with caution", "This was unexpected" },
-            LogLevel.ERROR, new String[] { "Something went wrong", "This cannot continue", "Please check the input" }
-    );
-    public String format(String loggerName, LogLevel msgLevel, String message) {
-        StringBuilder result = new StringBuilder();
-
-        for (int i=0; i< format.length(); i++) {
-            char c =  format.charAt(i);
-
-            if (c == '%' && i+1 < format.length()) {
-                char next= format.charAt(i+1);
-                String value = switch (next) {
-                    case 't' -> LocalTime.now().format(timeFormatter);
-                    case 'm' -> message;
-                    case 'n' -> loggerName;
-                    case 'l' -> msgLevel.toString();
-                    case 'r' -> randomMessage(msgLevel);
-                    default -> null;
-                };
-
-                if (value != null) {
-                    result.append(value);
-                    i++; // skip the letter after %
-                    continue;
-                }
-            }
-
-            result.append(c);
-        }
-
-        return result.toString();
-    }
-    private String randomMessage(LogLevel msgLevel) {
-        String[] options = RANDOM_MESSAGES.get(msgLevel);
-        return options[RANDOM.nextInt(options.length)];
-    }
-
-    // Bonus
-    // Rules:
-    //  - more % than arguments: the extra % stays as it is (logging must never crash the program)
-    //  - more arguments than %: the extra arguments are ignored
-    //  - %% is a literal %, it does not use an argument
-    public String formatMessage(String message, Object... args) {
-        StringBuilder result = new StringBuilder();
-        int argIndex = 0; // next argument to use
-
-        for (int i = 0; i < message.length(); i++) {
-            char c = message.charAt(i);
-
-            if (c == '%') {
-                // %% -> literal %
-                if (i + 1 < message.length() && message.charAt(i + 1) == '%') {
-                    result.append('%');
-                    i++; // skip the second %
-                    continue;
-                }
-                // % -> next argument, if there is one left
-                if (argIndex < args.length) {
-                    result.append(String.valueOf(args[argIndex]));
-                    argIndex++;
-                    continue;
-                }
-                // no arguments left: keep the % as it is (falls through)
-            }
-
-            result.append(c);
-        }
-
-        return result.toString();
-    }
-}
-
-class ConsoleSink {
-    public void write(String line) {
-        System.out.println(line);
-    }
-}
-
-class Logger {
-    private final String name;
-    private final Formatter formatter;
-    private final ConsoleSink sink;
-    static LogLevel level = LogLevel.INFO;
-    // composition: the logger creates its own formatter and sink,
-    // nobody else has a reference to them, they live and die with the logger
-    public Logger(String name) {
-        this.name = name;
-        this.formatter = new Formatter();
-        this.sink = new ConsoleSink();
-    }
-
-    // aggregation: formatter and sink are created outside and only used here,
-    // the same objects can be shared by many loggers
-    public Logger(String name, Formatter formatter, ConsoleSink sink) {
-        this.name = name;
-        this.formatter = formatter;
-        this.sink = sink;
-    }
-
-    public static void setLevel(LogLevel newLevel) {
-        level = newLevel;
-    }
-
-    // Task 2 version (before the bonus):
-    // public void log(LogLevel msgLevel, String message) {
-    //     // filter by level
-    //     if (msgLevel.ordinal() < level.ordinal()) {
-    //         return;
-    //     }
-    //     // ask the formatter for the line
-    //     String line = formatter.format(name, msgLevel, message);
-    //     // give the line to the sink
-    //     sink.write(line);
-    // }
-
-    // Bonus version
-    public void log(LogLevel msgLevel, String message, Object... args) {
-        // 1) filter by level
-        if (msgLevel.ordinal() < level.ordinal()) {
-            return;
-        }
-        // 2) put the arguments inside the message: "Pair at % and %", 3, 7 -> "Pair at 3 and 7"
-        String text = formatter.formatMessage(message, args);
-        // 3) ask the formatter for the full line ([%t] [%l] %n: %m)
-        String line = formatter.format(name, msgLevel, text);
-        // 4) give the line to the sink
-        sink.write(line);
-    }
-
-    // shortcuts from the UML diagram
-    public void trace(String message, Object... args) {
-        log(LogLevel.TRACE, message, args);
-    }
-
-    public void info(String message, Object... args) {
-        log(LogLevel.INFO, message, args);
-    }
-
-    public void warn(String message, Object... args) {
-        log(LogLevel.WARN, message, args);
-    }
-
-    public void error(String message, Object... args) {
-        log(LogLevel.ERROR, message, args);
-    }
-}
 
 class ParenthesesValidator {
-    private final Logger logger = new Logger ("Parentheses");
+    private final Logger logger = new Logger("Parentheses", new Formatter(), new ConsoleSink());
     public boolean isValid(String input) {
         int open = 0; // the number of "(" that are still waiting for match
 
@@ -241,6 +54,8 @@ class Display {
     private final int width;
     private final int height;
     private final float ppi;
+    public int getheight(){
+            return height; };
     private final Logger logger; // received from outside (aggregation), shared with other displays
 
     // two values closer than this are considered equal (float/double are not exact)
@@ -379,6 +194,16 @@ class DisplayManager {
 
     public int getDisplayCount() {
         return assignedDisplays.size();
+    }
+
+    public Display tallest() {
+        Display tallest = assignedDisplays.getFirst();
+        for (Display d: assignedDisplays) {
+            if (d.getheight() > tallest.getheight()) {
+                tallest = d;
+            }
+        }
+        return tallest;
     }
 
     // adds a display to the list (only the reference is stored, not a copy)
@@ -732,6 +557,27 @@ public class Main {
     }
 
     public static void main(String[] args) {
+        System.out.println("Lab 3, Day 1: Sink interface");
+        Logger.setLevel(LogLevel.INFO);
+        Formatter day1Formatter = new Formatter("[%t] [%l] %n: %m");
+
+        Sink consoleSink = new ConsoleSink();
+        Sink fileSink = new FileSink("app.log");
+        Sink both = new MultiSink(List.of(consoleSink, fileSink));
+
+        Logger toConsole = new Logger("Console", day1Formatter, consoleSink);
+        Logger toFile = new Logger("File", day1Formatter, fileSink);
+        Logger toBoth = new Logger("Main", day1Formatter, both);
+
+        toConsole.info("only on the screen");
+        toFile.info("only in app.log");
+        toBoth.info("Hello");
+        toBoth.warn("% is a Sink made of % sinks", "MultiSink", 2);
+
+        Sink nested = new MultiSink(List.of(both, new FileSink("app-copy.log")));
+        new Logger("Nested", day1Formatter, nested).info("screen, app.log and app-copy.log");
+
+        System.out.println();
         System.out.println("Task 1: Formatter test");
         // Task 1 version (static format):
         // Formatter f1 = new Formatter();
@@ -768,7 +614,7 @@ public class Main {
         System.out.println("Task 2: composition");
         // Formatter.setFormat("[%l] %n: %m");
         Logger.setLevel(LogLevel.INFO);
-        Logger own = new Logger("Own"); // creates its own Formatter and ConsoleSink
+        Logger own = new Logger("Own", new Formatter(), new ConsoleSink());
         own.log(LogLevel.INFO, "I built my own formatter and sink");
         own.log(LogLevel.TRACE, "hidden: TRACE is below INFO");
 
@@ -1001,7 +847,7 @@ public class Main {
         for (LogLevel minLevel : levels) {
             Logger.setLevel(minLevel); // static: one level for ALL loggers
             System.out.println();
-            System.out.println("========== Shop with level " + minLevel + " ==========");
+            System.out.println("Shop with level " + minLevel);
 
             for (String file : commandFiles) {
                 System.out.println();
