@@ -605,6 +605,20 @@ public class Main {
         configLogger.error("No station for car %", 7);
 
         System.out.println();
+        System.out.println("Lab 3, Day 4: reading cars");
+        Logger readerLog = factory.create("CarReader");
+        String input = config.getOr("input", "cars.txt");
+        CarReader carReader = CarReader.forFile(input, readerLog);
+        try {
+            List<Car> cars = carReader.readAll();
+            readerLog.info("% valid car(s), % rejected", cars.size(), carReader.getRejected());
+        } catch (NoSuchFileException e) {
+            readerLog.error("input file \"%\" does not exist", input);
+        } catch (IOException e) {
+            readerLog.error("cannot read \"%\": %", input, e.getMessage());
+        }
+
+        System.out.println();
         System.out.println("Task 1: Formatter test");
 
         // non-static version: each formatter keeps its own format
