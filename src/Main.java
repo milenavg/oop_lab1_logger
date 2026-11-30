@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -60,14 +61,6 @@ class Display {
 
     // two values closer than this are considered equal (float/double are not exact)
     private static final double EPSILON = 0.05;
-
-    // Version without logger (before "Add loggers"):
-    // public Display(String model, int width, int height, float ppi) {
-    //     this.model = model;
-    //     this.width = width;
-    //     this.height = height;
-    //     this.ppi = ppi;
-    // }
 
     public Display(String model, int width, int height, float ppi, Logger logger) {
         this.logger = logger;
@@ -370,9 +363,6 @@ public class Main {
         }
         Display d = displayOrError(words[1], lineNumber);
         DisplayManager m = managerOrError(words[2], lineNumber);
-        // if (d != null && m != null) {
-        //     m.assignDisplay(d); // WARN inside if it is assigned twice
-        // }
         if (d == null || m == null) {
             return;
         }
@@ -556,6 +546,19 @@ public class Main {
         return null;
     }
 
+    // no config file: short message, no stack trace
+    static Config loadConfigOrExit(String path) {
+        try {
+            return Config.load(path);
+        } catch (NoSuchFileException e) {
+            System.err.println("ERROR: config file \"" + path + "\" does not exist");
+        } catch (IOException e) {
+            System.err.println("ERROR: cannot read config file \"" + path + "\": " + e.getMessage());
+        }
+        System.exit(1);
+        return null;
+    }
+
     public static void main(String[] args) {
         System.out.println("Lab 3, Day 1: Sink interface");
         Logger.setLevel(LogLevel.INFO);
@@ -593,23 +596,16 @@ public class Main {
         new Logger("Station", json, new FileSink("app.json.log")).info("JSON in a file");
 
         System.out.println();
+        System.out.println("Lab 3, Day 3: logger from a config file");
+        Config config = loadConfigOrExit("logger.conf");
+        LoggerFactory factory = new LoggerFactory(config);
+        Logger configLogger = factory.create("Dispatcher");
+        configLogger.trace("hidden if log.level is INFO");
+        configLogger.info("built from logger.conf");
+        configLogger.error("No station for car %", 7);
+
+        System.out.println();
         System.out.println("Task 1: Formatter test");
-        // Task 1 version (static format):
-        // Formatter f1 = new PatternFormatter();
-        // Formatter f2 = new PatternFormatter();
-        //
-        // Formatter.setFormat("[%t] [%l] %n: %m");
-        // System.out.println(f1.format("Test", LogLevel.INFO, "hello"));
-        //
-        // Formatter.setFormat("%l | %m");
-        // System.out.println(f1.format("Test", LogLevel.WARN, "second format"));
-        // System.out.println(f2.format("Other", LogLevel.ERROR, "from f2"));
-        //
-        // Formatter.setFormat("[%l] %r -> %m");
-        // System.out.println(f1.format("Test", LogLevel.INFO, "random"));
-        //
-        // Formatter.setFormat("%n: %m");
-        // System.out.println(f1.format("Test", LogLevel.INFO, "Ratio is 100%n"));
 
         // non-static version: each formatter keeps its own format
         PatternFormatter f1 = new PatternFormatter(); // default format
@@ -838,14 +834,6 @@ public class Main {
         String[] commandFiles = (args.length > 0)
                 ? new String[] { args[0] }
                 : new String[] { "shop-monday.txt", "shop-tuesday.txt", "shop-wednesday.txt" };
-
-        // for (String file : commandFiles) {
-        //     System.out.println();
-        //     System.out.println("Shop: running " + file);
-        //     List<String> commands = new CommandReader(file, readerLogger).readLines();
-        //     Shop shop = new Shop(parserLogger, managerLogger, displayLogger); // a new shop every day
-        //     shop.run(commands);
-        // }
 
         // the parser uses the same shared formatter and sink
         shopParserLogger = parserLogger;
