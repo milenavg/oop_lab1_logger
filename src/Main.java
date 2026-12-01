@@ -547,6 +547,20 @@ public class Main {
         return null;
     }
 
+    // what CarStation will do on Day 7; with NoDining there is no "dining != null" check
+    static boolean serve(Car car, Refuelable fuel, Dineable dining, Stats stats) {
+        boolean canServe = fuel.accepts(car.type()) && (!car.isDining() || dining.accepts(car.passengers()));
+        if (!canServe) {
+            return false;
+        }
+        if (car.isDining()) {
+            dining.serveDinner(car);
+        }
+        fuel.refuel(car);
+        stats.carServed(car);
+        return true;
+    }
+
     // the same test for every queue: it only knows the Queue interface
     static void testQueue(String name, Queue<Integer> queue) {
         System.out.println(name + ":");
@@ -662,6 +676,34 @@ public class Main {
             sentence.append(words.dequeue()).append(' ');
         }
         System.out.println("ArrayQueue<String>: " + sentence.toString().trim());
+
+        System.out.println();
+        System.out.println("Lab 3, Day 6: fuel, food and nothing");
+        Logger.setLevel(LogLevel.TRACE);
+        Stats stats = new Stats();
+        Logger serviceLog = factory.create("Service");
+
+        Refuelable northFuel = new ElectricStation(stats, serviceLog);
+        Dineable northDining = new PeopleDinner(stats, serviceLog);
+        Refuelable expressFuel = new GasStation(stats, serviceLog);
+        Dineable expressDining = new NoDining();
+
+        List<Car> demoCars = List.of(
+                new Car(1, CarType.ELECTRIC, Passengers.PEOPLE, true, 20),
+                new Car(2, CarType.ELECTRIC, Passengers.ROBOTS, false, 15),
+                new Car(3, CarType.GAS, Passengers.ROBOTS, true, 30),
+                new Car(4, CarType.GAS, Passengers.PEOPLE, false, 40),
+                new Car(5, CarType.ELECTRIC, Passengers.ROBOTS, true, 25));
+
+        for (Car car : demoCars) {
+            stats.carRead();
+            if (!serve(car, northFuel, northDining, stats) && !serve(car, expressFuel, expressDining, stats)) {
+                stats.carUnserved();
+                serviceLog.error("No station for car %", car.id());
+            }
+        }
+        System.out.println(stats.toJson(0));
+        System.out.println(stats.summary());
 
         System.out.println();
         System.out.println("Task 1: Formatter test");
