@@ -706,6 +706,33 @@ public class Main {
         System.out.println(stats.summary());
 
         System.out.println();
+        System.out.println("Lab 3, Day 7: CarStation and StationFactory");
+        Stats day7Stats = new Stats();
+        CarStation north = new CarStation("north",
+                new CircularQueue<>(8),
+                new ElectricStation(day7Stats, serviceLog),
+                new PeopleDinner(day7Stats, serviceLog),
+                day7Stats, serviceLog);
+        north.addCar(demoCars.get(0));
+        north.addCar(demoCars.get(1));
+        north.serveCars();
+
+        StationFactory stationFactory = new StationFactory(day7Stats, factory);
+        List<CarStation> stations = stationFactory.createAll(loadConfigOrExit("stations-good.conf"));
+        for (Car car : demoCars) {
+            for (CarStation station : stations) {
+                if (station.canServe(car) && !station.isFull()) {
+                    station.addCar(car);
+                    break;
+                }
+            }
+        }
+        for (CarStation station : stations) {
+            station.serveCars();
+        }
+        System.out.println(day7Stats.summary());
+
+        System.out.println();
         System.out.println("Task 1: Formatter test");
 
         // non-static version: each formatter keeps its own format
