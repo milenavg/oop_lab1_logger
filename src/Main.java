@@ -4,6 +4,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.NoSuchElementException;
 
 class ParenthesesValidator {
     private final Logger logger = new Logger("Parentheses", new PatternFormatter(), new ConsoleSink());
@@ -546,6 +547,34 @@ public class Main {
         return null;
     }
 
+    // the same test for every queue: it only knows the Queue interface
+    static void testQueue(String name, Queue<Integer> queue) {
+        System.out.println(name + ":");
+        for (int i = 1; i <= 5; i++) {
+            try {
+                queue.enqueue(i);
+            } catch (QueueFullException e) {
+                System.out.println("  enqueue " + i + " -> " + e.getMessage());
+            }
+        }
+        System.out.println("  size = " + queue.size() + ", isFull = " + queue.isFull());
+
+        StringBuilder order = new StringBuilder();
+        order.append(queue.dequeue()).append(' ').append(queue.dequeue()).append(' ');
+        queue.enqueue(6); // in CircularQueue this goes to the start of the array
+        queue.enqueue(7);
+        while (!queue.isEmpty()) {
+            order.append(queue.dequeue()).append(' ');
+        }
+        System.out.println("  dequeued: " + order.toString().trim());
+
+        try {
+            queue.dequeue();
+        } catch (NoSuchElementException e) {
+            System.out.println("  dequeue on empty -> " + e.getMessage());
+        }
+    }
+
     // no config file: short message, no stack trace
     static Config loadConfigOrExit(String path) {
         try {
@@ -617,6 +646,22 @@ public class Main {
         } catch (IOException e) {
             readerLog.error("cannot read \"%\": %", input, e.getMessage());
         }
+
+        System.out.println();
+        System.out.println("Lab 3, Day 5: three queues");
+        testQueue("CircularQueue", new CircularQueue<>(3));
+        testQueue("LinkedQueue", new LinkedQueue<>());
+        testQueue("ArrayQueue", new ArrayQueue<>(2));
+
+        Queue<String> words = new ArrayQueue<>(1);
+        for (String w : List.of("first", "in", "first", "out")) {
+            words.enqueue(w);
+        }
+        StringBuilder sentence = new StringBuilder();
+        while (!words.isEmpty()) {
+            sentence.append(words.dequeue()).append(' ');
+        }
+        System.out.println("ArrayQueue<String>: " + sentence.toString().trim());
 
         System.out.println();
         System.out.println("Task 1: Formatter test");
