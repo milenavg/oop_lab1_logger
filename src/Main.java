@@ -547,6 +547,24 @@ public class Main {
         return null;
     }
 
+    static int readServeEvery(Config config, Logger logger) {
+        String value = config.get("serve.every");
+        if (value == null) {
+            logger.warn("serve.every is missing, using the default 5");
+            return 5;
+        }
+        int serveEvery;
+        try {
+            serveEvery = Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new ConfigException("serve.every = " + value + ": not a number");
+        }
+        if (serveEvery <= 0) {
+            throw new ConfigException("serve.every = " + value + ": must be greater than 0");
+        }
+        return serveEvery;
+    }
+
     // what CarStation will do on Day 7; with NoDining there is no "dining != null" check
     static boolean serve(Car car, Refuelable fuel, Dineable dining, Stats stats) {
         boolean canServe = fuel.accepts(car.type()) && (!car.isDining() || dining.accepts(car.passengers()));
@@ -702,7 +720,7 @@ public class Main {
                 serviceLog.error("No station for car %", car.id());
             }
         }
-        System.out.println(stats.toJson(0));
+        System.out.println(stats.toJson());
         System.out.println(stats.summary());
 
         System.out.println();
@@ -731,6 +749,36 @@ public class Main {
             station.serveCars();
         }
         System.out.println(day7Stats.summary());
+
+        System.out.println();
+        System.out.println("Lab 3, Day 8: the dispatcher");
+        Logger.setLevel(LogLevel.INFO);
+        Config goodConfig = loadConfigOrExit("stations-good.conf");
+        Stats day8Stats = new Stats();
+        Logger dispatcherLog = factory.create("Dispatcher");
+        List<CarStation> goodStations = new StationFactory(day8Stats, factory).createAll(goodConfig);
+        Dispatcher dispatcher = new Dispatcher(goodStations, readServeEvery(goodConfig, dispatcherLog), dispatcherLog);
+
+        String day8Input = goodConfig.getOr("input", "cars.txt");
+        CarReader day8Reader = CarReader.forFile(day8Input, factory.create("CarReader"));
+        try {
+            List<Car> day8Cars = day8Reader.readAll();
+            day8Stats.carsRejected(day8Reader.getRejected());
+            for (Car car : day8Cars) {
+                day8Stats.carRead();
+                try {
+                    dispatcher.dispatch(car);
+                } catch (NoStationException e) {
+                    day8Stats.carUnserved();
+                    dispatcherLog.error("No station: %", e.getMessage());
+                }
+            }
+            dispatcher.finish();
+            System.out.println(day8Stats.toJson());
+            System.out.println(day8Stats.summary());
+        } catch (IOException e) {
+            dispatcherLog.error("cannot read \"%\": %", day8Input, e.getMessage());
+        }
 
         System.out.println();
         System.out.println("Task 1: Formatter test");

@@ -18,9 +18,9 @@ public class Stats {
         total++;
     }
 
-    public void carRejected() {
-        total++;
-        rejected++;
+    public void carsRejected(int count) {
+        total += count;
+        rejected += count;
     }
 
     public void carUnserved() {
@@ -58,10 +58,9 @@ public class Stats {
         return diningPeople + diningRobots;
     }
 
-    // same shape as the generator's stats.json
-    public String toJson(long seed) {
+    // same shape as the generator's stats.json (without SEED, the program does not know it)
+    public String toJson() {
         return "{\n"
-                + "    \"SEED\": " + seed + ",\n"
                 + "    \"TOTAL\": " + total + ",\n"
                 + "    \"REJECTED\": " + rejected + ",\n"
                 + "    \"ELECTRIC\": " + electric + ",\n"
