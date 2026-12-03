@@ -547,24 +547,6 @@ public class Main {
         return null;
     }
 
-    static int readServeEvery(Config config, Logger logger) {
-        String value = config.get("serve.every");
-        if (value == null) {
-            logger.warn("serve.every is missing, using the default 5");
-            return 5;
-        }
-        int serveEvery;
-        try {
-            serveEvery = Integer.parseInt(value);
-        } catch (NumberFormatException e) {
-            throw new ConfigException("serve.every = " + value + ": not a number");
-        }
-        if (serveEvery <= 0) {
-            throw new ConfigException("serve.every = " + value + ": must be greater than 0");
-        }
-        return serveEvery;
-    }
-
     // what CarStation will do on Day 7; with NoDining there is no "dining != null" check
     static boolean serve(Car car, Refuelable fuel, Dineable dining, Stats stats) {
         boolean canServe = fuel.accepts(car.type()) && (!car.isDining() || dining.accepts(car.passengers()));
@@ -607,19 +589,6 @@ public class Main {
         }
     }
 
-    // no config file: short message, no stack trace
-    static Config loadConfigOrExit(String path) {
-        try {
-            return Config.load(path);
-        } catch (NoSuchFileException e) {
-            System.err.println("ERROR: config file \"" + path + "\" does not exist");
-        } catch (IOException e) {
-            System.err.println("ERROR: cannot read config file \"" + path + "\": " + e.getMessage());
-        }
-        System.exit(1);
-        return null;
-    }
-
     public static void main(String[] args) {
         System.out.println("Lab 3, Day 1: Sink interface");
         Logger.setLevel(LogLevel.INFO);
@@ -658,7 +627,7 @@ public class Main {
 
         System.out.println();
         System.out.println("Lab 3, Day 3: logger from a config file");
-        Config config = loadConfigOrExit("logger.conf");
+        Config config = StationApp.loadConfigOrExit("logger.conf");
         LoggerFactory factory = new LoggerFactory(config);
         Logger configLogger = factory.create("Dispatcher");
         configLogger.trace("hidden if log.level is INFO");
@@ -736,7 +705,7 @@ public class Main {
         north.serveCars();
 
         StationFactory stationFactory = new StationFactory(day7Stats, factory);
-        List<CarStation> stations = stationFactory.createAll(loadConfigOrExit("stations-good.conf"));
+        List<CarStation> stations = stationFactory.createAll(StationApp.loadConfigOrExit("stations-good.conf"));
         for (Car car : demoCars) {
             for (CarStation station : stations) {
                 if (station.canServe(car) && !station.isFull()) {
@@ -753,11 +722,11 @@ public class Main {
         System.out.println();
         System.out.println("Lab 3, Day 8: the dispatcher");
         Logger.setLevel(LogLevel.INFO);
-        Config goodConfig = loadConfigOrExit("stations-good.conf");
+        Config goodConfig = StationApp.loadConfigOrExit("stations-good.conf");
         Stats day8Stats = new Stats();
         Logger dispatcherLog = factory.create("Dispatcher");
         List<CarStation> goodStations = new StationFactory(day8Stats, factory).createAll(goodConfig);
-        Dispatcher dispatcher = new Dispatcher(goodStations, readServeEvery(goodConfig, dispatcherLog), dispatcherLog);
+        Dispatcher dispatcher = new Dispatcher(goodStations, StationApp.readServeEvery(goodConfig, dispatcherLog), dispatcherLog);
 
         String day8Input = goodConfig.getOr("input", "cars.txt");
         CarReader day8Reader = CarReader.forFile(day8Input, factory.create("CarReader"));
