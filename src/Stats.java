@@ -54,7 +54,7 @@ public class Stats {
         }
     }
 
-    public int getDining() {
+    private int getDining() {
         return diningPeople + diningRobots;
     }
 

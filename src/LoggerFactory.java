@@ -2,7 +2,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 // the only place where the concrete sinks and formatters are chosen
-public class LoggerFactory {
+public final class LoggerFactory {
     private static final String DEFAULT_PATTERN = "[%t] [%l] %n: %m";
 
     private final Config config;

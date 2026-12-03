@@ -45,10 +45,6 @@ public class ArrayQueue<T> implements Queue<T> {
         return size == 0;
     }
 
-    public int capacity() {
-        return items.length;
-    }
-
     // copies the items in order to a twice bigger array, the first item goes to index 0
     @SuppressWarnings("unchecked")
     private void grow() {
